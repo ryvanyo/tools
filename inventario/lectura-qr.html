@@ -10202,10 +10202,15 @@ function render(flashKey) {
   });
 }
 function removeAt(i) {
-  reads.splice(i, 1); render();
+  reads.splice(i, 1); save(); render();
   const b = list.querySelectorAll('.del');
   if (b.length) b[Math.min(i, b.length - 1)].focus();
   say(status, 'Línea eliminada.');
+}
+
+function save() {
+  try { localStorage.setItem('qr_entry', JSON.stringify(reads)); }
+  catch (e) { say(status, 'No se pudo guardar en el navegador.', true); }
 }
 
 function handle(text) {
@@ -10220,7 +10225,9 @@ function handle(text) {
   const item = { marca: o.marca, producto: o.producto, talla: o.talla, color: o.color };
   const key = keyOf(item);
   const found = reads.find(r => keyOf(r) === key);
-  if (found) found.cantidad++; else reads.push({ ...item, cantidad: 1 });
+  if (found) { found.cantidad++; reads.splice(reads.indexOf(found), 1); reads.unshift(found); }  // repetido: sube al inicio
+  else reads.unshift({ ...item, cantidad: 1 });                                                    // nuevo: va al inicio
+  save();
   render(key);
   if (navigator.vibrate) navigator.vibrate(60);
   say(camStatus, 'Lectura registrada: ' + item.producto + ' · ' + item.color + ' · ' + item.talla);
