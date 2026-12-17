@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Ingreso de inventario</title>
+<title>Conteo manual</title>
 <meta name="claude:search" content="Formulario para registrar el ingreso de inventario de una tienda de ropa masculina. Se llenan marca, producto, talla, color y cantidad, y cada envío agrega una línea de texto con formato cantidad, QR y datos en JSON a una lista donde se pueden editar, eliminar y copiar las líneas. Avisa si hay líneas duplicadas. Estilo de etiqueta de prenda, azul marino y amarillo, con modo claro y oscuro.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
@@ -70,6 +70,13 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
 .row{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--ink);padding:6px 0;border-radius:6px;font:.88rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:400;overflow-wrap:anywhere}
 .del{flex:none;padding:6px 12px;font-size:.9rem;color:var(--err);background:transparent;border-color:var(--line)}
 .del:hover{border-color:var(--err)}
+.next{display:inline-flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;color:var(--accent-ink);background:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:11px 18px;animation:pulse 2.2s ease-out infinite}
+.next:hover{filter:brightness(.95)}
+.next:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.next .arr{transition:transform .15s}
+.next:hover .arr{transform:translateX(4px)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 65%,transparent)}70%,100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:reduce){.next{animation:none}}
 .status{min-height:1.4em;margin-top:8px;font-weight:600;color:var(--ok)}
 @media (max-width:560px){.grid{grid-template-columns:1fr}.top{flex-direction:column-reverse;align-items:stretch}#theme{align-self:flex-end;margin:0}}
 </style>
@@ -78,7 +85,7 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
 <main>
   <div class="top">
     <div>
-      <h1>Ingreso de inventario</h1>
+      <h1>Conteo manual</h1>
       <p class="sub">Llena los datos de la prenda y agrega la línea al resultado.</p>
     </div>
     <button type="button" class="ghost" id="theme" aria-pressed="false">☾ Modo oscuro</button>
@@ -107,6 +114,7 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
     <div class="actions">
       <button type="button" class="solid" id="copy">Copiar al portapapeles</button>
       <button type="button" class="ghost" id="clear">Vaciar resultado</button>
+      <a class="next" href="stickers-inventario.html">Generar Stickers QR <span class="arr" aria-hidden="true">→</span></a>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </section>
@@ -143,7 +151,7 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
   function idx(id){for(var i=0;i<lines.length;i++){if(lines[i].id===id)return i;}return -1;}
   function rowOf(id){return list.querySelector('.row[data-id="'+id+'"]');}
 
-  var KEY='prodrecepcion', canSave=true;
+  var KEY='manual_entry', canSave=true;
   function save(){
     if(!canSave) return;
     try{
