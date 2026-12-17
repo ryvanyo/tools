@@ -15,26 +15,16 @@
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#0e1522; --card:#17233a; --ink:#e8edf6; --muted:#97a6bf; --line:#2b3b57;
-    --navy:#e8edf6; --accent:#f2b705; --accent-ink:#14233b; --ok:#5fd39a; --err:#ff8a80;
-    --btn-ink:#14233b; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1522; --card:#17233a; --ink:#e8edf6; --muted:#97a6bf; --line:#2b3b57;
-  --navy:#e8edf6; --accent:#f2b705; --accent-ink:#14233b; --ok:#5fd39a; --err:#ff8a80;
-  --btn-ink:#14233b; color-scheme:dark;
-}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
 main{max-width:760px;margin:0 auto;padding:28px 16px 48px}
 h1{font-size:clamp(1.7rem,5vw,2.4rem);font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 22px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-#theme{white-space:nowrap;margin-top:4px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.alt{display:inline-flex;align-items:center;margin-top:4px;font-weight:600;text-decoration:none;color:#fff;background:var(--navy);border:1.5px solid var(--navy);border-radius:8px;padding:11px 18px}
+.alt:hover{filter:brightness(1.15)}
+.alt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tag{background:var(--card);border:1px solid var(--line);border-top:10px solid var(--accent);border-radius:6px 6px 14px 14px;padding:22px 20px;position:relative}
 .tag::before{content:"";position:absolute;top:-24px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--line)}
 .editing{border-color:var(--ink);border-top-color:var(--accent)}
@@ -68,20 +58,19 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
 .list li.flash{animation:flash .5s ease-in-out 4}
 @keyframes flash{50%{background:color-mix(in srgb,var(--err) 35%,var(--card))}}
 .row{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--ink);padding:6px 0;border-radius:6px;font:.88rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:400;overflow-wrap:anywhere}
+.cpy{flex:none;padding:6px 12px;font-size:.9rem;color:var(--ink);background:transparent;border-color:var(--line)}
+.cpy:hover{border-color:var(--ink)}
 .del{flex:none;padding:6px 12px;font-size:.9rem;color:var(--err);background:transparent;border-color:var(--line)}
 .del:hover{border-color:var(--err)}
 .next{display:inline-flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;color:var(--accent-ink);background:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:11px 18px;animation:pulse 2.2s ease-out infinite}
 .next:hover{filter:brightness(.95)}
 .next:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.alt{display:inline-flex;align-items:center;font-weight:600;text-decoration:none;color:var(--btn-ink);background:var(--navy);border:1.5px solid var(--navy);border-radius:8px;padding:11px 18px}
-.alt:hover{filter:brightness(1.15)}
-.alt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .next .arr{transition:transform .15s}
 .next:hover .arr{transform:translateX(4px)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 65%,transparent)}70%,100%{box-shadow:0 0 0 10px transparent}}
 @media (prefers-reduced-motion:reduce){.next{animation:none}}
 .status{min-height:1.4em;margin-top:8px;font-weight:600;color:var(--ok)}
-@media (max-width:560px){.grid{grid-template-columns:1fr}.top{flex-direction:column-reverse;align-items:stretch}#theme{align-self:flex-end;margin:0}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -91,7 +80,6 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
       <h1>Conteo manual</h1>
       <p class="sub">Llena los datos de la prenda y agrega la línea al resultado.</p>
     </div>
-    <button type="button" class="ghost" id="theme" aria-pressed="false">☾ Modo oscuro</button>
   </div>
 
   <form class="tag" id="form" novalidate>
@@ -115,8 +103,9 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
     <p class="empty" id="empty">Aún no hay líneas registradas.</p>
     <ul class="list" id="list" hidden></ul>
     <div class="actions">
-      <button type="button" class="solid" id="copy">Copiar al portapapeles</button>
-      <button type="button" class="ghost" id="clear">Vaciar resultado</button>
+      <button type="button" class="solid" id="export">Exportar</button>
+      <button type="button" class="solid" id="copy">Copiar</button>
+      <button type="button" class="ghost" id="clear">Borrar todo</button>
       <a class="next" href="stickers-inventario.html">Generar Stickers QR <span class="arr" aria-hidden="true">→</span></a>
       <a class="alt" href="lectura-qr.html">Leer QRs</a>
     </div>
@@ -155,7 +144,7 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
   function idx(id){for(var i=0;i<lines.length;i++){if(lines[i].id===id)return i;}return -1;}
   function rowOf(id){return list.querySelector('.row[data-id="'+id+'"]');}
 
-  var KEY='manual_entry', canSave=true;
+  var KEY='inventory_entry', canSave=true;
   function save(){
     if(!canSave) return;
     try{
@@ -172,8 +161,8 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
     try{
       var data=JSON.parse(raw);
       if(Array.isArray(data)) data.forEach(function(d){
-        if(d && names.every(function(n){return typeof d[n]==='string' && d[n];})){
-          lines.push({id:++seq,marca:d.marca,producto:d.producto,talla:d.talla,color:d.color,cantidad:d.cantidad});
+        if(d && ['marca','producto','talla','color'].every(function(n){return typeof d[n]==='string' && d[n];}) && /^[1-9]\d*$/.test(String(d.cantidad))){
+          lines.push({id:++seq,marca:d.marca,producto:d.producto,talla:d.talla,color:d.color,cantidad:String(d.cantidad)});
         }
       });
     }catch(err){}
@@ -194,19 +183,30 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
     list.hidden=!lines.length; empty.hidden=!!lines.length;
     count.textContent=lines.length+(lines.length===1?' línea':' líneas');
     lines.forEach(function(l,i){
-      var li=document.createElement('li'), row=document.createElement('button'), del=document.createElement('button');
+      var li=document.createElement('li'), row=document.createElement('button'), cp=document.createElement('button'), del=document.createElement('button');
       li.dataset.id=l.id; if(l.id===editId) li.className='sel';
       row.type='button'; row.className='row'; row.dataset.id=l.id; row.textContent=l.cantidad+', '+l.marca+' · '+l.producto+' · '+l.color+' · '+l.talla;
       row.title='Clic para editar esta línea';
       row.setAttribute('aria-pressed',String(l.id===editId));
       row.addEventListener('click',function(){selectLine(l.id);});
+      cp.type='button'; cp.className='cpy'; cp.textContent='Copiar';
+      cp.title='Copiar los valores al formulario';
+      cp.setAttribute('aria-label','Copiar la línea '+(i+1)+' al formulario');
+      cp.addEventListener('click',function(){copyToForm(l.id);});
       del.type='button'; del.className='del'; del.textContent='Eliminar';
       del.setAttribute('aria-label','Eliminar la línea '+(i+1));
       del.addEventListener('click',function(){removeLine(l.id);});
-      li.appendChild(row); li.appendChild(del); list.appendChild(li);
+      li.appendChild(row); li.appendChild(cp); li.appendChild(del); list.appendChild(li);
     });
   }
 
+  function copyToForm(id){
+    var l=lines[idx(id)]; if(!l) return;
+    if(editId!==null){editId=null; render(); updateMode();}   // salir de edición para no sobrescribir otra línea
+    names.forEach(function(n){document.getElementById(n).value=l[n]; setHint(n,'');});
+    document.getElementById('talla').focus();
+    say('Valores copiados al formulario.');
+  }
   function selectLine(id){
     if(editId===id){cancelEdit();return;}
     var l=lines[idx(id)]; if(!l) return;
@@ -290,35 +290,29 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
     } else fallback();
   });
 
+  document.getElementById('export').addEventListener('click',function(){
+    if(!lines.length){say('No hay nada que exportar todavía.',true);return;}
+    var data=lines.map(function(l){return {marca:l.marca,producto:l.producto,talla:l.talla,color:l.color,cantidad:l.cantidad};});
+    var url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    var a=document.createElement('a'); a.href=url; a.download='inventario.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    say('Archivo inventario.json descargado.');
+  });
+
   clearBtn.addEventListener('click',function(){
     if(!lines.length) return;
     if(!clearBtn.dataset.sure){
-      clearBtn.dataset.sure='1'; clearBtn.textContent='Confirmar: vaciar todo';
-      setTimeout(function(){delete clearBtn.dataset.sure; clearBtn.textContent='Vaciar resultado';},3000);
+      clearBtn.dataset.sure='1'; clearBtn.textContent='Confirmar: borrar todo';
+      setTimeout(function(){delete clearBtn.dataset.sure; clearBtn.textContent='Borrar todo';},3000);
       return;
     }
-    lines=[]; editId=null; render(); updateMode(); say('Resultado vaciado.');
-    delete clearBtn.dataset.sure; clearBtn.textContent='Vaciar resultado';
+    lines=[]; editId=null; render(); updateMode(); say('Todas las líneas borradas.');
+    delete clearBtn.dataset.sure; clearBtn.textContent='Borrar todo';
   });
 
   load(); render(); updateMode();
 
-  var themeBtn=document.getElementById('theme'), root=document.documentElement,
-      mq=window.matchMedia('(prefers-color-scheme: dark)');
-  function current(){var t=root.getAttribute('data-theme'); return t||(mq.matches?'dark':'light');}
-  function paint(){
-    var d=current()==='dark';
-    themeBtn.textContent=d?'☀ Modo claro':'☾ Modo oscuro';
-    themeBtn.setAttribute('aria-pressed',String(d));
-  }
-  try{var saved=localStorage.getItem('theme'); if(saved==='dark'||saved==='light') root.setAttribute('data-theme',saved);}catch(e){}
-  paint();
-  themeBtn.addEventListener('click',function(){
-    var next=current()==='dark'?'light':'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('theme',next);}catch(e){}
-    paint();
-  });
 })();
 </script>
 </body>
