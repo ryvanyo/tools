@@ -45,13 +45,19 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:
 .count{color:var(--muted);font-size:.9rem}
 .empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:10px;padding:22px;text-align:center;margin:0 0 12px}
 .list{list-style:none;margin:0 0 12px;padding:0;border:1.5px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
-.list li{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;border-top:1px solid var(--line)}
+.more{flex:none;width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--ink);background:transparent;border-color:var(--line)}
+.more:hover{border-color:var(--ink)}
+.more svg{width:18px;height:18px;fill:currentColor}
+.menu{position:fixed;z-index:50;min-width:150px;display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(20,35,59,.22);padding:4px}
+.menu[hidden]{display:none}
+.mi{text-align:left;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:6px;font-weight:600}
+.mi:hover,.mi:focus-visible{background:color-mix(in srgb,var(--accent) 28%,var(--card))}
+.mi.danger{color:var(--err)}
+.list li{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 10px;padding:6px 8px 6px 12px;border-top:1px solid var(--line)}
 .list li:first-child{border-top:0}
 .list li.flash{animation:flash .5s ease-in-out 3}
 @keyframes flash{50%{background:color-mix(in srgb,var(--accent) 45%,var(--card))}}
-.row{flex:1;min-width:0;padding:6px 0;font:.88rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-.del{flex:none;padding:6px 12px;font-size:.9rem;color:var(--err);background:transparent;border-color:var(--line)}
-.del:hover{border-color:var(--err)}
+.row{flex:1 1 240px;min-width:0;padding:6px 0;font:.88rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -10204,24 +10210,70 @@ function say(el, msg, isErr) {
 }
 const keyOf = o => JSON.stringify([o.marca, o.producto, o.color, o.talla]);
 
+const DOTS='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+const menuEl = document.createElement('div'); let menuBtn = null;
+menuEl.className='menu'; menuEl.setAttribute('role','menu'); menuEl.hidden=true; document.body.appendChild(menuEl);
+function closeMenu(refocus){
+  if(menuEl.hidden) return;
+  menuEl.hidden=true; menuEl.textContent='';
+  var b=menuBtn; menuBtn=null;
+  if(b){b.setAttribute('aria-expanded','false'); if(refocus) b.focus();}
+}
+function openMenu(btn,items){
+  closeMenu(false);
+  menuBtn=btn; btn.setAttribute('aria-expanded','true');
+  items.forEach(function(it){
+    var b=document.createElement('button');
+    b.type='button'; b.setAttribute('role','menuitem'); b.className='mi'+(it.danger?' danger':''); b.textContent=it.label;
+    b.addEventListener('click',function(){closeMenu(false); it.run();});
+    menuEl.appendChild(b);
+  });
+  menuEl.hidden=false;
+  var r=btn.getBoundingClientRect(), w=menuEl.offsetWidth, h=menuEl.offsetHeight;
+  var left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w));
+  var top=r.bottom+4; if(top+h>window.innerHeight-8) top=Math.max(8,r.top-h-4);
+  menuEl.style.left=left+'px'; menuEl.style.top=top+'px';
+  menuEl.firstChild.focus();
+}
+document.addEventListener('click',function(e){
+  if(!menuEl.hidden && !menuEl.contains(e.target) && !(menuBtn && menuBtn.contains(e.target))) closeMenu(false);
+});
+document.addEventListener('keydown',function(e){
+  if(menuEl.hidden) return;
+  if(e.key==='Escape'){e.preventDefault(); closeMenu(true);}
+  else if(e.key==='Tab'){closeMenu(false);}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    var it=Array.prototype.slice.call(menuEl.children), i=it.indexOf(document.activeElement);
+    it[(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus();
+  }
+});
+window.addEventListener('scroll',function(){closeMenu(false);},true);
+window.addEventListener('resize',function(){closeMenu(false);});
+
 function render(flashKey) {
+  closeMenu(false);
   list.textContent = '';
   list.hidden = !reads.length; empty.hidden = !!reads.length;
   count.textContent = reads.length + (reads.length === 1 ? ' línea' : ' líneas');
   reads.forEach((r, i) => {
-    const li = document.createElement('li'), row = document.createElement('div'), del = document.createElement('button');
+    const li = document.createElement('li'), row = document.createElement('div'), more = document.createElement('button');
     row.className = 'row';
     row.textContent = r.cantidad + ', ' + r.marca + ' · ' + r.producto + ' · ' + r.color + ' · ' + r.talla;
-    del.type = 'button'; del.className = 'del'; del.textContent = 'Eliminar';
-    del.setAttribute('aria-label', 'Eliminar la línea ' + (i + 1));
-    del.addEventListener('click', () => removeAt(i));
+    more.type = 'button'; more.className = 'more'; more.innerHTML = DOTS;
+    more.setAttribute('aria-label', 'Opciones de la línea ' + (i + 1));
+    more.setAttribute('aria-haspopup', 'menu'); more.setAttribute('aria-expanded', 'false');
+    more.addEventListener('click', () => {
+      if (menuBtn === more && !menuEl.hidden) { closeMenu(true); return; }
+      openMenu(more, [{ label: 'Eliminar', danger: true, run: () => removeAt(i) }]);
+    });
     if (flashKey && keyOf(r) === flashKey) li.className = 'flash';
-    li.appendChild(row); li.appendChild(del); list.appendChild(li);
+    li.appendChild(row); li.appendChild(more); list.appendChild(li);
   });
 }
 function removeAt(i) {
   reads.splice(i, 1); save(); render();
-  const b = list.querySelectorAll('.del');
+  const b = list.querySelectorAll('.more');
   if (b.length) b[Math.min(i, b.length - 1)].focus();
   say(status, 'Línea eliminada.');
 }
