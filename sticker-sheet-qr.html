@@ -344,7 +344,7 @@
     .sticker-empty { display: none !important; }
   }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 
@@ -578,6 +578,28 @@ function fitTextSize(text, widthPx, heightPx, fontFamily) {
   return minFontSize;
 }
 
+// ─── QR (qrcode-generator, con UTF-8 y tamaño de versión automático) ───
+qrcode.stringToBytes = function(str) {
+  return Array.from(new TextEncoder().encode(str));
+};
+function buildQrSvg(text, size) {
+  const qr = qrcode(0, 'M');          // 0 = elegir la versión automáticamente
+  qr.addData(text, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount();
+  const q = 2;                         // zona de silencio (módulos)
+  let path = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) path += 'M' + (c + q) + ',' + (r + q) + 'h1v1h-1z';
+    }
+  }
+  const t = n + q * 2;
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size +
+         '" viewBox="0 0 ' + t + ' ' + t + '" shape-rendering="crispEdges" style="display:block">' +
+         '<rect width="100%" height="100%" fill="#fff"/><path d="' + path + '" fill="#000"/></svg>';
+}
+
 // ─── PARSEAR CONTENIDO ───
 function parseContent(raw) {
   const items = [];
@@ -699,23 +721,14 @@ function generate() {
             qrContainer.appendChild(qrDiv);
             sticker.appendChild(qrContainer);
 
-            // Generamos el QR después de añadir al DOM
+            // Generamos el QR (SVG vectorial, soporta UTF-8: tildes, ñ, etc.)
             (function(div, data, size) {
-              requestAnimationFrame(() => {
-                try {
-                  new QRCode(div, {
-                    text: data,
-                    width: size,
-                    height: size,
-                    correctLevel: QRCode.CorrectLevel.M
-                  });
-                  // Quitar fondo blanco del canvas/img generado
-                  const img = div.querySelector('img');
-                  if (img) img.style.cssText = 'width:' + size + 'px;height:' + size + 'px;display:block;';
-                  const canvas = div.querySelector('canvas');
-                  if (canvas) canvas.style.cssText = 'width:' + size + 'px;height:' + size + 'px;display:block;';
-                } catch(e) { div.textContent = data; }
-              });
+              try {
+                div.innerHTML = buildQrSvg(data, size);
+              } catch(e) {
+                console.error('QR error:', e);
+                div.textContent = data;
+              }
             })(qrDiv, item.data, qrSize);
 
           } else {

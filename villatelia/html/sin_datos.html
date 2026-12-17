@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Villatelia sin DATOS</title>
+    <script src="js/common.js"></script>
+    <link type="text/css" rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <script class="frontend_js">
+        // Ejecutar en la página que visualiza un anuncio
+        // https://www.facebook.com/marketplace/item/1994793847873610/
+        (() => {
+            if (window.location.href.startsWith('http://localhost')) return;
+
+            // objeto que será enviado al servidor php local
+            let resp = {
+                images: [],
+                redacted_description: ''
+            },
+                // colección de arreglos para encontrar las imagenes del anuncio
+                links = document.querySelectorAll('link[rel=preload][as=image]'),
+                // colección de script tags para encontrar la descripción del anuncio
+                scripts = document.querySelectorAll('script[type="application/json"][data-sjs]'),
+                // referencia al elemento que contiene la redacción del anuncio
+                script_redacted = null;
+
+
+
+            // buscamos las imagenes del anuncio en la pagina y las agregamos al objeto resp
+            links.forEach((l) => {
+                if (l.getAttribute('data-preloader') == 'adp_MarketplacePDPC2CMediaViewerWithImagesQueryRelayPreloader_{N}') {
+                    resp.images.push(l.getAttribute('href'));
+                }
+            });
+
+            // buscamos el el script que tiene la descripción del anuncio
+            for (let i = 0; i < scripts.length; i++) {
+                let s = scripts[i];
+                if (s.innerHTML.indexOf('"redacted_description"') != -1) {
+                    script_redacted = s;
+                    break;
+                }
+            }
+            if (script_redacted != null) {
+                // se parsea el contenido del elemento script
+                let json = JSON.parse(script_redacted.innerHTML);
+                // copiamos la descripcion del anuncio al objeto resp
+                resp.redacted_description = json.require[0][3][0].__bbox.require[3][3][1].__bbox.result.data.viewer.marketplace_product_details_page.target.redacted_description.text;
+                // en el futuro puede que se tenga que modificar la forma de encontrar la descripcion del anuncio
+            }
+
+            let json = JSON.stringify(resp),
+                url_params = new URLSearchParams();
+            url_params.append('json', json);
+
+            window.open('http://localhost/tools/tools/villatelia/index.php?' + url_params.toString());
+        })();
+    </script>
+
+    <script src="js/sin_datos.js"></script>
+</body>
+
+</html>
