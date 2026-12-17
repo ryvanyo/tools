@@ -10212,7 +10212,9 @@ function removeAt(i) {
   say(status, 'Línea eliminada.');
 }
 
+let canSave = true;   // pasa a false si no se pudo leer el almacenamiento (para no sobrescribir datos)
 function save() {
+  if (!canSave) return;
   try { localStorage.setItem('qr_entry', JSON.stringify(reads)); }
   catch (e) { say(status, 'No se pudo guardar en el navegador.', true); }
 }
@@ -10296,6 +10298,23 @@ $('copy').addEventListener('click', () => {
 });
 
 window.addEventListener('pagehide', stopCam);
+
+// Cargar lecturas guardadas (clave qr_entry)
+(function load() {
+  let raw = null;
+  try { raw = localStorage.getItem('qr_entry'); }
+  catch (e) { canSave = false; say(status, 'No se pudo leer el almacenamiento del navegador. Los cambios no se guardarán.', true); return; }
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    if (Array.isArray(data)) data.forEach(d => {
+      if (d && typeof d === 'object' && Number.isInteger(d.cantidad) && d.cantidad > 0 &&
+          ['marca', 'producto', 'talla', 'color'].every(k => typeof d[k] === 'string' && d[k].trim())) {
+        reads.push({ marca: d.marca, producto: d.producto, talla: d.talla, color: d.color, cantidad: d.cantidad });
+      }
+    });
+  } catch (e) {}
+})();
 render();
 </script>
 </body>
