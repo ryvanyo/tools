@@ -127,12 +127,6 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
       names=['marca','producto','talla','color','cantidad'],
       lines=[], seq=0, editId=null, tStatus, tAlert;
 
-  function fmt(l){
-    return l.cantidad+', QR {"marca": '+JSON.stringify(l.marca)+
-      ', "producto": '+JSON.stringify(l.producto)+
-      ', "talla": '+JSON.stringify(l.talla)+
-      ', "color": '+JSON.stringify(l.color)+'}';
-  }
   function say(msg,isErr){
     status.textContent=msg; status.style.color=isErr?'var(--err)':'var(--ok)';
     clearTimeout(tStatus); tStatus=setTimeout(function(){status.textContent='';},3000);
@@ -325,7 +319,9 @@ button{font:inherit;font-weight:600;border-radius:8px;padding:11px 18px;cursor:p
 
   document.getElementById('copy').addEventListener('click',function(){
     if(!lines.length){say('No hay nada que copiar todavía.',true);return;}
-    var txt=lines.map(fmt).join('\n');
+    var txt=null;
+    try{txt=localStorage.getItem(KEY);}catch(err){}
+    if(!txt){say('No hay datos guardados en el navegador.',true);return;}
     function fallback(){
       var ta=document.createElement('textarea');
       ta.value=txt; ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
