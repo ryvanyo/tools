@@ -82,15 +82,17 @@
 
   /* ─── LAYOUT ─── */
   .app {
-    display: grid;
-    grid-template-columns: 340px 1fr;
+    display: block;
     min-height: calc(100vh - 56px);
   }
 
   /* ─── PANEL ─── */
   .panel {
     background: var(--surface);
-    border-right: 1px solid var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    width: min(100%, 560px);
+    margin: 16px auto;
     padding: .7em;
     overflow-y: auto;
     display: flex;
@@ -269,9 +271,10 @@
     letter-spacing: .02em;
     transition: background .15s;
     width: 100%;
-    display: none;
+    display: block;
   }
-  .btn-print:hover { background: var(--accent-light); }
+  .btn-print:hover:not(:disabled) { background: var(--accent-light); }
+  .btn-print:disabled { opacity: .45; cursor: not-allowed; }
 
   .stats {
     font-size: .75rem;
@@ -361,9 +364,29 @@
     display: block;
   }
 
+  /* ─── SECCIONES (una visible a la vez) ─── */
+  .tabs { display: flex; gap: 6px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); }
+  .tab {
+    font: inherit; font-weight: 700; font-size: .9rem;
+    padding: 10px 18px; cursor: pointer;
+    color: var(--muted); background: var(--accent-light);
+    border: 1px solid var(--border); border-bottom: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    margin-bottom: -1px;
+  }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: inset 0 3px 0 var(--yellow); }
+  .tab:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+  .view { display: none; }
+  .view.active { display: flex; }
+  .view-preview.active { display: block; }
+  .preview-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 16px 16px 0; }
+  .preview-bar .btn-print { width: auto; }
+
   /* ─── PRINT ─── */
   @media print {
-    header, .panel, .sheet-label, .preview-area > .empty-state { display: none !important; }
+    header, .tabs, .preview-bar, .panel, .sheet-label, .preview-area > .empty-state { display: none !important; }
+    .view-config { display: none !important; }
+    .view-preview { display: block !important; }
     body { background: #fff !important; }
     .app { display: block; }
     .preview-area {
@@ -395,10 +418,15 @@
   </div>
 </header>
 
+<nav class="tabs" role="tablist" aria-label="Secciones de la página">
+  <button type="button" class="tab" role="tab" id="tabConfig" aria-selected="true" aria-controls="viewConfig">1. Configuración</button>
+  <button type="button" class="tab" role="tab" id="tabPreview" aria-selected="false" aria-controls="viewPreview" tabindex="-1">2. Vista previa</button>
+</nav>
+
 <div class="app">
 
   <!-- ─── PANEL DE CONFIGURACIÓN ─── -->
-  <form class="panel config-form" action="#">
+  <form class="panel config-form view view-config active" id="viewConfig" role="tabpanel" aria-labelledby="tabConfig" action="#">
 
     <div>
       <div class="section-label">Configuraciones guardadas</div>
@@ -510,11 +538,15 @@
     <div class="stats" id="stats"></div>
 
     <button class="btn-generate" type="submit">Generar hojas</button>
-    <button class="btn-print" id="btnPrint" onclick="window.print()">Imprimir</button>
+    <button type="button" class="btn-print" id="btnPrint" data-print disabled onclick="window.print()">Imprimir</button>
 
   </form>
 
   <!-- ─── ÁREA DE PREVIEW ─── -->
+  <section class="view view-preview" id="viewPreview" role="tabpanel" aria-labelledby="tabPreview">
+  <div class="preview-bar">
+    <button type="button" class="btn-print" id="btnPrintPreview" data-print disabled onclick="window.print()">Imprimir</button>
+  </div>
   <main class="preview-area" id="preview">
     <div class="empty-state">
       <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -529,6 +561,7 @@
       <p>Configura los parámetros y presiona<br><strong>Generar hojas</strong></p>
     </div>
   </main>
+  </section>
 
 </div>
 
@@ -717,7 +750,8 @@ function parseContent(raw) {
 // ─── ESCALA VISUAL ───
 // Para que la hoja quepa en pantalla, la escalamos.
 function computeScale(sheetWcm, sheetHcm) {
-  const previewW = document.getElementById('preview').clientWidth - 80;
+  // si la vista previa está oculta (clientWidth = 0) se usa el ancho de la ventana
+  const previewW = (document.getElementById('preview').clientWidth || window.innerWidth) - 80;
   const previewH = window.innerHeight - 130;
   const scaleW = previewW / cm(sheetWcm);
   const scaleH = previewH / cm(sheetHcm);
@@ -745,7 +779,7 @@ function generate(silent) {
 
   if (total === 0) {
     if (!silent) alert('Ingresa al menos un ítem en el área de contenido.');
-    return;
+    return false;
   }
 
   const totalSheets = Math.ceil(total / stickersPerSheet);
@@ -872,7 +906,8 @@ function generate(silent) {
   let style_print = document.querySelector('[data-style=print]');
   style_print.innerHTML = '@page { size: ' + sheetW + 'cm ' + sheetH + 'cm; margin: 0; }';
 
-  document.getElementById('btnPrint').style.display = 'block';
+  document.querySelectorAll('[data-print]').forEach(b => { b.disabled = false; });
+  return true;
 }
 
 // ─── DETECTAR FUENTES INSTALADAS EN LA COMPUTADORA ───
@@ -1149,7 +1184,30 @@ document.getElementById('fontSelect').addEventListener('change', () => generate(
 // ─── EVENTO SUBMIT DEL FORMULARIO ───
 document.querySelector('.config-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  generate();
+  showView('preview');                       // visible antes de generar, para medir bien la escala
+  if (!generate()) showView('config');       // sin contenido: volver a configuración
+});
+
+// ─── SECCIONES: solo una visible a la vez ───
+function showView(name) {
+  const cfg = name === 'config';
+  document.getElementById('viewConfig').classList.toggle('active', cfg);
+  document.getElementById('viewPreview').classList.toggle('active', !cfg);
+  [['tabConfig', cfg], ['tabPreview', !cfg]].forEach(([id, on]) => {
+    const t = document.getElementById(id);
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+  });
+  window.scrollTo(0, 0);
+}
+document.getElementById('tabConfig').addEventListener('click', () => showView('config'));
+document.getElementById('tabPreview').addEventListener('click', () => showView('preview'));
+document.querySelector('.tabs').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const toPreview = document.getElementById('tabConfig').getAttribute('aria-selected') === 'true';
+  showView(toPreview ? 'preview' : 'config');
+  document.getElementById(toPreview ? 'tabPreview' : 'tabConfig').focus();
 });
 
 // Auto-generar al cargar con valores por defecto
