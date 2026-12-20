@@ -364,6 +364,9 @@
     display: block;
   }
 
+  .check { display: flex; align-items: center; gap: 8px; font-size: .9rem; cursor: pointer; margin: 0 0 6px; color: var(--text); }
+  .check input { width: auto; margin: 0; accent-color: var(--accent); }
+
   /* ─── SECCIONES (una visible a la vez) ─── */
   .tabs { display: flex; gap: 6px; padding: 12px 16px 0; border-bottom: 1px solid var(--border); }
   .tab {
@@ -532,6 +535,15 @@
         <textarea id="content" placeholder="6, 07&#10;3, QR https://ejemplo.com&#10;6, 05"></textarea>
         <p class="hint">Una línea por tipo: <strong>cantidad, texto</strong> o <strong>cantidad, QR &lt;url o texto&gt;</strong></p>
         <p class="hint">Use un punto <strong>.</strong> para generar un sticker vacío.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Texto en los stickers con QR</div>
+      <div class="field">
+        <label class="check"><input type="checkbox" id="showColor" checked> Mostrar el color encima del QR</label>
+        <label class="check"><input type="checkbox" id="showTalla" checked> Mostrar la talla debajo del QR</label>
+        <p class="hint">Solo aplica a los QR con datos de inventario (color y talla).</p>
       </div>
     </div>
 
@@ -826,16 +838,21 @@ function generate(silent) {
 
           if (item.type === 'qr') {
             const info = parseQrInfo(item.data);
+            const textLines = [];
+            const topText = info && document.getElementById('showColor').checked ? info.color : null;      // encima del QR
+            const bottomText = info && document.getElementById('showTalla').checked ? info.talla : null;   // debajo del QR
+            if (topText !== null) textLines.push(topText);
+            if (bottomText !== null) textLines.push(bottomText);
             const pad = 2;
             const availW = sWpx - pad * 4;
             const availH = sHpx - pad * 4;
             let qrReal = Math.floor(Math.min(sWpx, sHpx) * 0.92);
             let fs = 0;
 
-            if (info) {
+            if (textLines.length) {
               // Texto limitado a ~20% del alto por fila; el QR se reduce para ocupar el resto
-              fs = fitLines([info.color, info.talla], availW, availH * 0.46, fontFamily);
-              qrReal = Math.max(6, Math.floor(Math.min(availW, availH - fs * 1.1 * 2 - 2)));
+              fs = fitLines(textLines, availW, availH * 0.23 * textLines.length, fontFamily);
+              qrReal = Math.max(6, Math.floor(Math.min(availW, availH - fs * 1.1 * textLines.length - 2)));
             }
             const qrSize = Math.floor(qrReal * scale);
 
@@ -853,7 +870,7 @@ function generate(silent) {
               return d;
             };
 
-            if (info) col.appendChild(mkText(info.color));      // fila 1: color
+            if (topText !== null) col.appendChild(mkText(topText));      // fila 1: color (opcional)
 
             const qrDiv = document.createElement('div');        // fila 2: QR
             qrDiv.style.flex = 'none';
@@ -865,7 +882,7 @@ function generate(silent) {
             }
             col.appendChild(qrDiv);
 
-            if (info) col.appendChild(mkText(info.talla));      // fila 3: talla
+            if (bottomText !== null) col.appendChild(mkText(bottomText));   // fila 3: talla (opcional)
             sticker.appendChild(col);
 
           } else {
@@ -1014,7 +1031,8 @@ function saveCurrentConfig() {
 
   const data = {};
   for (const id of getConfigFieldIds()) {
-    data[id] = document.getElementById(id).value;
+    const el = document.getElementById(id);
+    data[id] = el.type === 'checkbox' ? el.checked : el.value;
   }
 
   const configs = loadAllConfigs();
@@ -1045,7 +1063,9 @@ function loadSelectedConfig() {
 
   for (const [id, value] of Object.entries(data)) {
     const el = document.getElementById(id);
-    if (el) el.value = value;
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = (value === true || value === 'true');
+    else el.value = value;
   }
 
   setConfigHint(`Configuración "${name}" cargada.`, false);
